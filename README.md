@@ -4,6 +4,13 @@ Sistema web em página única (`index.html`) hospedado no GitHub Pages.
 Os dados ficam em `data/livros.json`, no próprio repositório, sem banco de dados.
 O repositório privado `caiquepedasilva/biblioteca-dados` guarda apenas uma cópia de backup.
 
+## Clube do livro
+- Cada livro tem data e local do encontro, nota do local, link e valor na Amazon (preenchidos à mão).
+- Abra o livro para adicionar ou remover leitores e lançar a nota de cada um (0 a 5, aceita decimais como 4,83). Os leitores cadastrados podem ser reaproveitados nos outros livros.
+- As estrelas andam de meia em meia, arredondando para baixo; passe o mouse para ver o valor real.
+- A nota do livro é a média dos leitores; enquanto não houver, vale a nota do clube.
+- Situação: **Lido** (encontro até hoje), **Próximo** (data futura) ou **Na fila** (sem data).
+
 ## Publicar
 1. Crie um repositório (ex.: `biblioteca`) e envie `index.html`, `data/livros.json` e este README para a branch `main`.
 2. Em **Settings > Pages**, escolha **Deploy from a branch**, branch `main`, pasta `/ (root)`.

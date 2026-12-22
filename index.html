@@ -192,12 +192,82 @@
       width: fit-content
     }
 
+    .estrelas {
+      position: relative;
+      display: inline-block;
+      width: fit-content;
+      white-space: nowrap;
+      line-height: 1;
+      font-size: 16px;
+      letter-spacing: 1px;
+      color: var(--bd)
+    }
+
+    .estrelas i {
+      position: absolute;
+      top: 0;
+      left: 0;
+      overflow: hidden;
+      font-style: normal;
+      color: #e0a100
+    }
+
+    .leitores {
+      border: 1px solid var(--bd);
+      border-radius: 10px;
+      padding: 10px;
+      margin: 12px 0 0
+    }
+
+    .leitores legend {
+      font-size: 13px;
+      color: var(--mut);
+      padding: 0 4px
+    }
+
+    .leitores .linha {
+      align-items: center;
+      flex-wrap: wrap
+    }
+
+    #leitorNome {
+      flex: 1 1 160px;
+      width: auto
+    }
+
+    .aval {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 6px
+    }
+
+    .aval span:first-child {
+      flex: 1;
+      overflow-wrap: anywhere
+    }
+
+    .aval input {
+      width: 72px;
+      flex: none
+    }
+
+    a.botao {
+      border: 1px solid var(--bd);
+      background: var(--card);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: inherit;
+      text-decoration: none;
+      width: fit-content
+    }
+
     .tag.lido {
       color: var(--ok);
       border-color: var(--ok)
     }
 
-    .tag.lendo {
+    .tag.proximo {
       color: var(--ac);
       border-color: var(--ac)
     }
@@ -358,13 +428,13 @@
 <body>
   <header>
     <h1>📚 Minha Biblioteca</h1>
-    <input id="busca" type="search" placeholder="Pesquisar por título, autor, ISBN, editora ou prateleira…"
+    <input id="busca" type="search" placeholder="Pesquisar por título, autor, ISBN, editora ou local…"
       autocomplete="off">
     <select id="filtro" aria-label="Filtrar por situação">
       <option value="">Todos</option>
-      <option value="nao">Não lidos</option>
-      <option value="lendo">Lendo</option>
       <option value="lido">Lidos</option>
+      <option value="proximo">Próximos</option>
+      <option value="fila">Na fila</option>
     </select>
     <button id="btnNovo" class="pri">+ Adicionar</button>
     <button id="btnSalvar" disabled>Salvar</button>
@@ -397,15 +467,32 @@
         <label>Ano<input id="f_ano" inputmode="numeric" maxlength="4"></label>
         <label>ISBN<input id="f_isbn"></label>
         <label>Nº de páginas<input id="f_paginas" type="number" min="0"></label>
-        <label>Início da leitura<input id="f_inicio" type="date"></label>
-        <label>Fim da leitura<input id="f_fim" type="date"></label>
-        <label>Localização na prateleira<input id="f_local" placeholder="Ex.: A3-02"></label>
+        <label>Data do encontro<input id="f_dataEncontro" type="date"></label>
+        <label>Local de encontro<input id="f_local" placeholder="Ex.: Sterna Café"></label>
+        <label>Nota do local (0 a 5)<input id="f_notaLocal" inputmode="decimal"></label>
+        <label>Nota do clube (0 a 5)<input id="f_notaClube" inputmode="decimal"
+            title="Usada enquanto nenhum leitor tiver nota"></label>
+        <label>Link da Amazon<input id="f_amazon" type="url"></label>
+        <label>Valor (R$)<input id="f_valor" inputmode="decimal" placeholder="Ex.: 39,90"></label>
+        <a id="btnAmazon" class="botao full" target="_blank" rel="noopener noreferrer">Ver na Amazon</a>
         <label>Link do Google Livros<input id="f_link" type="url"></label>
         <label class="full">URL da capa
           <div class="linha" style="margin:0"><input id="f_capa" type="url"><img id="previa" alt=""></div>
         </label>
         <label class="full">Observações<textarea id="f_obs" rows="2"></textarea></label>
       </div>
+      <fieldset class="leitores">
+        <legend>Leitores e notas</legend>
+        <p class="ajuda" id="media"></p>
+        <div id="avaliacoes"></div>
+        <div class="linha" style="margin:8px 0 0">
+          <input id="leitorNome" list="listaLeitores" placeholder="Nome do leitor" aria-label="Nome do leitor"
+            autocomplete="off">
+          <datalist id="listaLeitores"></datalist>
+          <button type="button" id="btnLeitor">Adicionar</button>
+          <button type="button" id="btnTodos">Adicionar todos os cadastrados</button>
+        </div>
+      </fieldset>
       <div class="acoes">
         <button type="button" id="btnExcluir" class="dng esq" hidden>Excluir</button>
         <button type="button" id="btnCancelar">Cancelar</button>
@@ -450,7 +537,7 @@
       'use strict';
       var $ = function (s) { return document.querySelector(s); };
       var CFG_KEY = 'biblioteca.config.v1', TOK_KEY = 'biblioteca.token.v1';
-      var state = { livros: [], sha: null, sujo: false, editId: null };
+      var state = { livros: [], leitores: [], sha: null, sujo: false, editId: null, aval: [] };
       var cfg = lerConfig();
 
       /* ---------- utilidades ---------- */
@@ -475,15 +562,52 @@
         u = String(u).replace(/^http:\/\//i, 'https://').replace('&edge=curl', '');
         return /^https:\/\//i.test(u) ? u : '';
       }
-      function situacao(l) { return l.fim ? 'lido' : (l.inicio ? 'lendo' : 'nao'); }
-      var ROTULO = { lido: 'Lido', lendo: 'Lendo', nao: 'Não lido' };
+      function hoje() { var d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+      function situacao(l) { return !l.dataEncontro ? 'fila' : (l.dataEncontro > hoje() ? 'proximo' : 'lido'); }
+      var ROTULO = { lido: 'Lido', proximo: 'Próximo', fila: 'Na fila' };
+      function dataBr(d) { return d.split('-').reverse().join('/'); }
+
+      /* ---------- notas ---------- */
+      function temNumero(v) { return typeof v === 'number' && isFinite(v); }
+      function formatar(n) { return temNumero(n) ? n.toLocaleString('pt-BR', { maximumFractionDigits: 3, useGrouping: false }) : ''; }
+      // Aceita "4,83" ou "4.83". Vazio vira '' e texto inválido vira null.
+      function lerNumero(texto, max) {
+        var t = String(texto).replace(/R\$|\s/g, '');
+        if (!t) return '';
+        if (t.indexOf(',') !== -1) t = t.replace(/\./g, '').replace(',', '.');
+        var n = /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+        return n >= 0 && n <= max ? n : null;
+      }
+      function lerNota(texto) { return lerNumero(texto, 5); }
+      // Desenha de meia em meia estrela, sempre para baixo; o valor real aparece ao passar o mouse.
+      function estrelas(nota) {
+        var e = document.createElement('span'), cheias = document.createElement('i');
+        e.className = 'estrelas'; e.setAttribute('role', 'img');
+        e.title = temNumero(nota) ? 'Nota ' + formatar(nota) : 'Sem nota';
+        e.setAttribute('aria-label', e.title);
+        e.textContent = '★★★★★';
+        cheias.textContent = '★★★★★';
+        cheias.style.width = (temNumero(nota) ? Math.floor(nota * 2) * 10 : 0) + '%';
+        e.appendChild(cheias);
+        return e;
+      }
+      function media(avaliacoes) {
+        var notas = (avaliacoes || []).map(function (a) { return a.nota; }).filter(temNumero);
+        if (!notas.length) return null;
+        return Math.round(notas.reduce(function (s, n) { return s + n; }, 0) / notas.length * 1000) / 1000;
+      }
+      function notaDoLivro(l) { var m = media(l.avaliacoes); return m !== null ? m : (temNumero(l.notaClube) ? l.notaClube : null); }
 
       /* ---------- configuração ---------- */
       function lerConfig() {
         var c = { owner: '', repo: '', branch: 'main', path: 'data/livros.json', token: '', gkey: '' };
         // Se estiver no GitHub Pages (usuario.github.io/repo/), deduz usuário e repositório.
         var m = location.hostname.match(/^([^.]+)\.github\.io$/i);
-        if (m) { c.owner = m[1]; c.repo = location.pathname.split('/').filter(Boolean)[0] || (m[1] + '.github.io'); }
+        if (m) {
+          c.owner = m[1]; c.repo = location.pathname.split('/').filter(Boolean)[0] || (m[1] + '.github.io');
+          // Todos os sites do mesmo usuário dividem o localStorage: cada repositório guarda a sua configuração.
+          CFG_KEY = 'biblioteca.config.v1.' + c.repo;
+        }
         try {
           var salvo = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
           Object.keys(salvo).forEach(function (k) { if (k !== 'token' && k !== 'lembrar' && salvo[k]) c[k] = salvo[k]; });
@@ -516,23 +640,28 @@
       }
       function lerDados(texto) {
         var j = JSON.parse(texto);
-        return Array.isArray(j) ? j : (Array.isArray(j.livros) ? j.livros : []);
+        return {
+          livros: Array.isArray(j) ? j : (Array.isArray(j.livros) ? j.livros : []),
+          leitores: Array.isArray(j.leitores) ? j.leitores : []
+        };
       }
+      function aplicarDados(d) { state.livros = d.livros; state.leitores = d.leitores; }
+      function dados() { return { leitores: state.leitores, livros: state.livros }; }
       async function carregar() {
         if (cfg.owner && cfg.repo) {
           try {
             var r = await fetch(apiUrl() + '?ref=' + encodeURIComponent(cfg.branch) + '&_=' + Date.now(), { headers: cab(), cache: 'no-store' });
             if (r.ok) {
               var j = await r.json();
-              state.sha = j.sha; state.livros = lerDados(b64ParaUtf8(j.content)); state.sujo = false;
+              state.sha = j.sha; aplicarDados(lerDados(b64ParaUtf8(j.content))); state.sujo = false;
               return;
             }
-            if (r.status === 404) { state.sha = null; state.livros = []; state.sujo = false; return; }
+            if (r.status === 404) { state.sha = null; aplicarDados({ livros: [], leitores: [] }); state.sujo = false; return; }
           } catch (e) { /* cai para o arquivo local */ }
         }
         try {
           var r2 = await fetch(cfg.path + '?_=' + Date.now(), { cache: 'no-store' });
-          if (r2.ok) { state.livros = lerDados(await r2.text()); }
+          if (r2.ok) { aplicarDados(lerDados(await r2.text())); }
         } catch (e) { toast('Não foi possível carregar a biblioteca.'); }
       }
       async function salvar() {
@@ -541,7 +670,7 @@
         try {
           var corpo = {
             message: 'chore: atualiza biblioteca (' + state.livros.length + ' livros)',
-            content: utf8ParaB64(JSON.stringify({ livros: state.livros }, null, 2) + '\n'),
+            content: utf8ParaB64(JSON.stringify(dados(), null, 2) + '\n'),
             branch: cfg.branch
           };
           if (state.sha) corpo.sha = state.sha;
@@ -608,34 +737,113 @@
       }
 
       /* ---------- formulário ---------- */
-      var CAMPOS = ['titulo', 'autor', 'editora', 'ano', 'isbn', 'paginas', 'inicio', 'fim', 'local', 'link', 'capa', 'obs'];
+      var CAMPOS = ['titulo', 'autor', 'editora', 'ano', 'isbn', 'paginas', 'dataEncontro', 'local', 'notaLocal', 'notaClube', 'amazon', 'valor', 'link', 'capa', 'obs'];
+      var NUMERICOS = { notaLocal: 5, notaClube: 5, valor: 100000 };
       function preencher(d) {
         CAMPOS.forEach(function (k) { if (d[k] !== undefined && d[k] !== '') $('#f_' + k).value = d[k]; });
-        previa();
+        previa(); linkAmazon();
       }
       function previa() {
         var u = https($('#f_capa').value), img = $('#previa');
         if (u) { img.src = u; img.style.display = 'block'; } else { img.removeAttribute('src'); img.style.display = 'none'; }
       }
+      // Sem link salvo, o botão abre a busca do título na Amazon.
+      function linkAmazon() {
+        var busca = [$('#f_titulo').value, $('#f_autor').value].join(' ').trim();
+        $('#btnAmazon').href = https($('#f_amazon').value.trim()) || 'https://www.amazon.com.br/s?i=stripbooks&k=' + encodeURIComponent(busca);
+      }
+
+      /* ---------- leitores do livro (rascunho até o Confirmar) ---------- */
+      function acharLeitor(nome) { return state.leitores.find(function (x) { return norm(x.nome).trim() === norm(nome).trim(); }); }
+      function noLivro(nome) { return state.aval.some(function (a) { return norm(a.nome).trim() === norm(nome).trim(); }); }
+      function incluirLeitor(nome) {
+        nome = nome.trim().replace(/\s+/g, ' ');
+        if (!nome || noLivro(nome)) return false;
+        var existente = acharLeitor(nome);
+        state.aval.push({ leitorId: existente ? existente.id : null, nome: existente ? existente.nome : nome, nota: '' });
+        return true;
+      }
+      function adicionarLeitor() {
+        var campo = $('#leitorNome');
+        if (!campo.value.trim()) return;
+        if (!incluirLeitor(campo.value)) toast('Esse leitor já está neste livro.');
+        campo.value = ''; desenharAvaliacoes(); campo.focus();
+      }
+      function adicionarTodos() {
+        if (!state.leitores.length) { toast('Ainda não há leitores cadastrados.'); return; }
+        state.leitores.forEach(function (x) { incluirLeitor(x.nome); });
+        desenharAvaliacoes();
+      }
+      function atualizarMedia() {
+        var p = $('#media'), m = media(state.aval.map(function (a) { var n = lerNota(a.nota); return { nota: n }; }));
+        var clube = lerNota($('#f_notaClube').value), nota = m !== null ? m : (temNumero(clube) ? clube : null);
+        p.textContent = '';
+        if (nota === null) { p.textContent = 'Este livro ainda não tem nota.'; return; }
+        p.appendChild(estrelas(nota));
+        p.appendChild(document.createTextNode(' ' + formatar(nota) + (m !== null ? ' (média dos leitores)' : ' (nota do clube)')));
+      }
+      function desenharAvaliacoes() {
+        var box = $('#avaliacoes'); box.textContent = '';
+        state.aval.forEach(function (a, i) {
+          var linha = document.createElement('div'), nome = document.createElement('span'), campo = document.createElement('input');
+          var tirar = document.createElement('button'), desenho = estrelas(lerNota(a.nota));
+          linha.className = 'aval'; nome.textContent = a.nome;
+          campo.inputMode = 'decimal'; campo.value = a.nota; campo.placeholder = '0 a 5'; campo.setAttribute('aria-label', 'Nota de ' + a.nome);
+          campo.addEventListener('input', function () {
+            a.nota = campo.value;
+            var novo = estrelas(lerNota(a.nota)); linha.replaceChild(novo, desenho); desenho = novo;
+            atualizarMedia();
+          });
+          campo.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+          tirar.type = 'button'; tirar.className = 'dng'; tirar.textContent = 'Remover';
+          tirar.addEventListener('click', function () { state.aval.splice(i, 1); desenharAvaliacoes(); });
+          linha.appendChild(nome); linha.appendChild(desenho); linha.appendChild(campo); linha.appendChild(tirar);
+          box.appendChild(linha);
+        });
+        var lista = $('#listaLeitores'); lista.textContent = '';
+        state.leitores.forEach(function (x) {
+          if (noLivro(x.nome)) return;
+          var o = document.createElement('option'); o.value = x.nome; lista.appendChild(o);
+        });
+        atualizarMedia();
+      }
+
       function abrirLivro(id) {
         state.editId = id || null;
         var l = id ? state.livros.find(function (x) { return x.id === id; }) : null;
         $('#formLivro').reset(); $('#resultados').textContent = '';
-        CAMPOS.forEach(function (k) { $('#f_' + k).value = l && l[k] != null ? l[k] : ''; });
+        CAMPOS.forEach(function (k) {
+          var v = l && l[k] != null ? l[k] : '';
+          $('#f_' + k).value = temNumero(v) && k in NUMERICOS ? (k === 'valor' ? v.toFixed(2).replace('.', ',') : formatar(v)) : v;
+        });
+        state.aval = [];
+        ((l && l.avaliacoes) || []).forEach(function (a) {
+          var leitor = state.leitores.find(function (x) { return x.id === a.leitorId; });
+          if (leitor) state.aval.push({ leitorId: leitor.id, nome: leitor.nome, nota: formatar(a.nota) });
+        });
         $('#tituloDlg').textContent = l ? 'Editar livro' : 'Adicionar livro';
         $('#blocoBusca').hidden = !!l; $('#btnExcluir').hidden = !l;
-        previa(); $('#dlgLivro').showModal();
+        previa(); linkAmazon(); desenharAvaliacoes(); $('#dlgLivro').showModal();
         if (!l) $('#q').focus();
       }
       function confirmarLivro() {
-        var l = {};
+        var i = state.editId ? state.livros.findIndex(function (x) { return x.id === state.editId; }) : -1;
+        var l = Object.assign({}, state.livros[i]);
         CAMPOS.forEach(function (k) { l[k] = $('#f_' + k).value.trim(); });
-        if (!l.titulo) return;
-        if (l.inicio && l.fim && l.fim < l.inicio) { toast('A data de fim não pode ser anterior à de início.'); return false; }
-        if (state.editId) {
-          var i = state.livros.findIndex(function (x) { return x.id === state.editId; });
-          l.id = state.editId; l.criadoEm = state.livros[i].criadoEm; state.livros[i] = l;
-        } else { l.id = novoId(); l.criadoEm = new Date().toISOString(); state.livros.push(l); }
+        if (!l.titulo) return false;
+        for (var k in NUMERICOS) {
+          l[k] = lerNumero(l[k], NUMERICOS[k]);
+          if (l[k] === null) { toast(k === 'valor' ? 'Valor inválido.' : 'As notas vão de 0 a 5.'); return false; }
+        }
+        if (l.amazon && !https(l.amazon)) { toast('O link da Amazon precisa começar com https://'); return false; }
+        if (state.aval.some(function (a) { return lerNota(a.nota) === null; })) { toast('As notas vão de 0 a 5.'); return false; }
+        l.avaliacoes = state.aval.map(function (a) {
+          var leitor = a.leitorId ? { id: a.leitorId } : acharLeitor(a.nome);
+          if (!leitor) { leitor = { id: novoId(), nome: a.nome }; state.leitores.push(leitor); }
+          return { leitorId: leitor.id, nota: lerNota(a.nota) };
+        });
+        if (i >= 0) state.livros[i] = l;
+        else { l.id = novoId(); l.criadoEm = new Date().toISOString(); state.livros.push(l); }
         state.sujo = true; render();
       }
 
@@ -681,6 +889,10 @@
           var t = document.createElement('b'); t.textContent = l.titulo; meta.appendChild(t);
           if (l.autor) { var a = document.createElement('span'); a.textContent = l.autor; meta.appendChild(a); }
           if (l.local) { var p = document.createElement('span'); p.textContent = '📍 ' + l.local; meta.appendChild(p); }
+          if (l.dataEncontro) { var d = document.createElement('span'); d.textContent = '📅 ' + dataBr(l.dataEncontro); meta.appendChild(d); }
+          var nota = notaDoLivro(l);
+          if (nota !== null) meta.appendChild(estrelas(nota));
+          if (temNumero(l.valor)) { var val = document.createElement('span'); val.textContent = l.valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); meta.appendChild(val); }
           var s = situacao(l), tag = document.createElement('span'); tag.className = 'tag ' + s; tag.textContent = ROTULO[s]; meta.appendChild(tag);
           card.appendChild(capa); card.appendChild(meta);
           card.addEventListener('click', function () { abrirLivro(l.id); });
@@ -703,7 +915,7 @@
         $('#c_path').value = cfg.path; $('#c_token').value = cfg.token; $('#c_lembrar').checked = !!cfg.lembrar; $('#c_gkey').value = cfg.gkey; $('#dlgConfig').showModal();
       }
       function exportar() {
-        var blob = new Blob([JSON.stringify({ livros: state.livros }, null, 2)], { type: 'application/json' });
+        var blob = new Blob([JSON.stringify(dados(), null, 2)], { type: 'application/json' });
         var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
         a.download = 'livros-' + new Date().toISOString().slice(0, 10) + '.json';
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
@@ -712,9 +924,9 @@
         var rd = new FileReader();
         rd.onload = function () {
           try {
-            var lista = lerDados(String(rd.result));
-            lista.forEach(function (l) { if (!l.id) l.id = novoId(); });
-            state.livros = lista; state.sujo = true; render(); $('#dlgConfig').close(); toast('Importado. Clique em Salvar para enviar ao GitHub.');
+            var lido = lerDados(String(rd.result));
+            lido.livros.forEach(function (l) { if (!l.id) l.id = novoId(); });
+            aplicarDados(lido); state.sujo = true; render(); $('#dlgConfig').close(); toast('Importado. Clique em Salvar para enviar ao GitHub.');
           } catch (e) { toast('Arquivo JSON inválido.'); }
         };
         rd.readAsText(arq);
@@ -729,6 +941,11 @@
       $('#btnBuscar').addEventListener('click', buscarGoogle);
       $('#q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); buscarGoogle(); } });
       $('#f_capa').addEventListener('input', previa);
+      ['#f_titulo', '#f_autor', '#f_amazon'].forEach(function (c) { $(c).addEventListener('input', linkAmazon); });
+      $('#f_notaClube').addEventListener('input', atualizarMedia);
+      $('#btnLeitor').addEventListener('click', adicionarLeitor);
+      $('#btnTodos').addEventListener('click', adicionarTodos);
+      $('#leitorNome').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); adicionarLeitor(); } });
       $('#btnCancelar').addEventListener('click', function () { $('#dlgLivro').close(); });
       $('#btnFecharCfg').addEventListener('click', function () { $('#dlgConfig').close(); });
       $('#btnExcluir').addEventListener('click', function () {
