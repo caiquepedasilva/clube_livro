@@ -316,7 +316,7 @@
       "dataEncontro": "2025-05-04",
       "local": "Amanda Brigadeiro 306 S",
       "notaLocal": "",
-      "notaClube": 5.0,
+      "notaClube": 5,
       "avaliacoes": [],
       "amazon": "",
       "valor": ""
@@ -396,7 +396,7 @@
       "criadoEm": "2026-12-16T00:17:32.000Z",
       "dataEncontro": "2025-08-30",
       "notaLocal": "",
-      "notaClube": 5.0,
+      "notaClube": 5,
       "avaliacoes": [],
       "amazon": "",
       "valor": ""
@@ -476,7 +476,7 @@
       "dataEncontro": "2025-12-28",
       "local": "Temperus JK",
       "notaLocal": "",
-      "notaClube": 5.0,
+      "notaClube": 5,
       "avaliacoes": [],
       "amazon": "",
       "valor": ""
@@ -556,7 +556,7 @@
       "criadoEm": "2026-12-16T00:17:32.000Z",
       "dataEncontro": "2026-04-25",
       "notaLocal": "",
-      "notaClube": 4.0,
+      "notaClube": 4,
       "avaliacoes": [],
       "amazon": "",
       "valor": ""
@@ -576,7 +576,7 @@
       "criadoEm": "2026-12-16T00:17:32.000Z",
       "dataEncontro": "2026-05-16",
       "notaLocal": "",
-      "notaClube": 5.0,
+      "notaClube": 5,
       "avaliacoes": [],
       "amazon": "",
       "valor": ""
@@ -636,7 +636,7 @@
       "criadoEm": "2026-12-16T00:17:32.000Z",
       "dataEncontro": "2026-09-19",
       "notaLocal": "",
-      "notaClube": 5.0,
+      "notaClube": 5,
       "avaliacoes": [],
       "amazon": "",
       "valor": ""
@@ -696,7 +696,7 @@
       "dataEncontro": "2026-11-21",
       "local": "Na Nort’s Café",
       "notaLocal": "",
-      "notaClube": 5.0,
+      "notaClube": 5,
       "avaliacoes": [],
       "amazon": "",
       "valor": ""
@@ -705,7 +705,7 @@
       "titulo": "Crime e Castigo",
       "autor": "Fiódor Dostoiévski",
       "editora": "Geração Editorial",
-      "ano": "",
+      "ano": "2021",
       "isbn": "9786588438015",
       "paginas": "592",
       "local": "Colombo 206 Sul",
@@ -714,12 +714,12 @@
       "obs": "",
       "id": "81530ae3-9f86-4688-ad63-a70f71c1ab5b",
       "criadoEm": "2026-12-21T21:23:06.184Z",
-      "dataEncontro": "",
+      "dataEncontro": "2026-12-13",
       "notaLocal": "",
       "notaClube": "",
       "avaliacoes": [],
-      "amazon": "",
-      "valor": ""
+      "amazon": "https://www.amazon.com.br/Crime-Castigo-Edi%C3%A7%C3%A3o-Supreme-Importado/dp/655097514X/ref=sr_1_5?crid=2UFFKH8UN4PPW&dib=eyJ2IjoiMSJ9.xRK2CPz6wHADW2bbeza12iM7kL-xA7r5H4DFXQyesfi9HBbvPeuTbKdYCMdh88KVGxIkWyVYGZk9EkGkvfdZDQVozY-zj0g6iw1Ll0bpf2q7WfwBc4VaSjRu7WRJ1gnhuiKEB56daGGP8hwGeheyN3cyLnqJZbiXL4NU2lZhLMykZiZ_S7JhoA22e_Ct6PIH92B5zXjvRiFxFAwQrmdjAKYSx7xo4RvOYFoRaKNaoDJwOGAmv-xruwUrB143juXkdTk0AuxClbU5sTuGhSOJH3Mvf12uhYDOvy1-YzAWgx0.zRcUHn7X_Hx8Y4-DtqyNG4t_PaFzZ_wFttTiyKv1QRs&dib_tag=se&keywords=crime%2Bcastigo%2Bdostoievski&qid=1797967727&sprefix=Crime%2Bca%2Caps%2C584&sr=8-5&th=1",
+      "valor": 69.9
     },
     {
       "titulo": "O Conde de Monte Cristo",
