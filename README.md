@@ -1,4 +1,4 @@
-# Minha Biblioteca
+# Clube do Livro
 
 Sistema web em página única (`index.html`) hospedado no GitHub Pages.
 Os dados ficam em `data/livros.json`, no próprio repositório, sem banco de dados.
